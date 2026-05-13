@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="存錢表">
+<title>52週無痛存錢表</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --pink: #e91e8c;
+    --pink-light: #fdf0f7;
+    --pink-mid: #f7c5e3;
+    --bg: #f8f8f8;
+    --card: #ffffff;
+    --text: #222;
+    --muted: #888;
+    --border: #eee;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a1a;
+      --card: #2a2a2a;
+      --text: #f0f0f0;
+      --muted: #999;
+      --border: #3a3a3a;
+      --pink-light: #3a1428;
+    }
+  }
+  body {
+    font-family: -apple-system, 'Microsoft JhengHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+  .app { max-width: 480px; margin: 0 auto; padding: 0 12px; }
+
+  .hdr {
+    text-align: center;
+    padding: 20px 0 14px;
+    border-bottom: 2px solid var(--pink);
+    margin-bottom: 14px;
+  }
+  .hdr h1 { font-size: 20px; font-weight: 600; color: var(--text); letter-spacing: 1px; }
+  .hdr .total { font-size: 36px; font-weight: 700; color: var(--pink); margin-top: 4px; }
+  .hdr .sub { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  .stat .slabel { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .stat .sval { font-size: 20px; font-weight: 700; color: var(--text); }
+  .stat .sval.pink { color: var(--pink); }
+
+  .progress-wrap { margin-bottom: 14px; }
+  .progress-bg { background: var(--border); border-radius: 20px; height: 12px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--pink); border-radius: 20px; transition: width 0.4s ease; }
+  .progress-row { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; color: var(--muted); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .cell {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 4px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .cell:active { transform: scale(0.92); }
+  .cell.done { background: var(--pink); border-color: var(--pink); }
+  .cell .wk { font-size: 10px; color: var(--muted); }
+  .cell.done .wk { color: rgba(255,255,255,0.75); }
+  .cell .amt { font-size: 13px; font-weight: 600; color: var(--text); margin: 2px 0; }
+  .cell.done .amt { color: #fff; }
+  .cell .ck { font-size: 15px; min-height: 18px; }
+
+  .reset-btn {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    font-size: 14px;
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    margin-bottom: 12px;
+  }
+  .reset-btn:active { opacity: 0.6; }
+
+  .hint {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.7;
+    padding: 10px;
+    background: var(--card);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  .hint strong { color: var(--pink); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr">
+    <h1>💰 52週無痛存錢表</h1>
+    <div class="total" id="totalSaved">$0</div>
+    <div class="sub">目標 $13,780｜每週存入週數×10元<br>當你決定好好對待金錢，它也開始好好對待你</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="slabel">已完成週數</div>
+      <div class="sval pink" id="doneWeeks">0 / 52</div>
+    </div>
+    <div class="stat">
+      <div class="slabel">剩餘金額</div>
+      <div class="sval" id="remaining">$13,780</div>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bg">
+      <div class="progress-fill" id="progressBar" style="width:0%"></div>
+    </div>
+    <div class="progress-row">
+      <span>進度</span>
+      <span id="progressLabel">0%</span>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <button class="reset-btn" onclick="resetAll()">🔄 重置全部進度</button>
+
+  <div class="hint">
+    點格子打勾記錄存款 ✓<br>
+    進度自動儲存，關掉再開還在<br>
+    Safari 點「分享」→「<strong>加入主畫面</strong>」當 App 用！
+  </div>
+</div>
+
+<script>
+const KEY = 'savings52_v2';
+let checked = [];
+try { checked = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch(e) {}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(checked)); } catch(e) {}
+}
+
+function render() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  let saved = 0, done = 0;
+  for (let w = 1; w <= 52; w++) {
+    const isDone = checked.includes(w);
+    if (isDone) { saved += w * 10; done++; }
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (isDone ? ' done' : '');
+    cell.innerHTML =
+      '<div class="wk">第' + w + '週</div>' +
+      '<div class="amt">$' + (w * 10) + '</div>' +
+      '<div class="ck">' + (isDone ? '✓' : '') + '</div>';
+    cell.onclick = () => toggle(w);
+    grid.appendChild(cell);
+  }
+  const pct = Math.round(saved / 13780 * 100);
+  document.getElementById('totalSaved').textContent = '$' + saved.toLocaleString();
+  document.getElementById('doneWeeks').textContent = done + ' / 52';
+  document.getElementById('remaining').textContent = '$' + (13780 - saved).toLocaleString();
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = pct + '%';
+}
+
+function toggle(w) {
+  const i = checked.indexOf(w);
+  if (i >= 0) checked.splice(i, 1); else checked.push(w);
+  save();
+  render();
+}
+
+function resetAll() {
+  if (confirm('確定要重置所有進度嗎？')) {
+    checked = [];
+    save();
+    render();
+  }
+}
+
+render();
+</script>
+</body>
+</html>
